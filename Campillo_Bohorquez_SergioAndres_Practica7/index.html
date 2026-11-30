@@ -1,0 +1,828 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Turbo Racing</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    background: #101522;
+    color: white;
+    font-family: Arial, sans-serif;
+    text-align: center;
+    overflow-x: hidden;
+}
+
+h1 {
+    color: #00e5ff;
+    font-size: 38px;
+    margin: 20px;
+    text-shadow: 0 0 15px #00e5ff;
+}
+
+.menu {
+    margin-top: 65px;
+    padding: 15px;
+}
+
+.menu p {
+    margin: 20px;
+    color: #ccc;
+}
+
+button {
+    background: #00c8ff;
+    border: none;
+    padding: 15px 30px;
+    margin: 12px;
+    border-radius: 10px;
+    font-size: 17px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: .2s;
+}
+
+button:hover {
+    background: #008cff;
+    transform: scale(1.05);
+}
+
+#game {
+    display: none;
+    margin: auto;
+}
+
+canvas {
+    background: #333;
+    border: 4px solid #00e5ff;
+    border-radius: 10px;
+    display: block;
+    margin: auto;
+    max-width: 95vw;
+    max-height: 68vh;
+}
+
+#info {
+    margin: 10px;
+    font-size: 18px;
+    color: #fff;
+}
+
+#message {
+    font-size: 23px;
+    color: #00ff99;
+    margin: 15px;
+    padding: 0 10px;
+}
+
+.controls {
+    color: #aaa;
+    margin: 10px;
+    font-size: 14px;
+}
+</style>
+</head>
+
+<body>
+
+<h1>🏍️ TURBO RACING</h1>
+
+<div class="menu" id="menu">
+    <h2>¡Elige tu modo de juego!</h2>
+
+    <p>Prepárate para correr y demostrar quién es el más rápido.</p>
+
+    <button onclick="startGame('levels')">
+        🏁 MODO NIVELES
+    </button>
+
+    <br>
+
+    <button onclick="startGame('versus')">
+        ⚔️ MODO 1 VS 1 INFINITO
+    </button>
+
+    <p>¡Esquiva el tráfico y conviértete en una leyenda!</p>
+</div>
+
+<div id="game">
+
+    <div id="info"></div>
+
+    <canvas id="canvas" width="500" height="600"></canvas>
+
+    <div id="message"></div>
+
+    <div class="controls" id="controls"></div>
+
+    <button onclick="backMenu()">Volver al menú</button>
+
+</div>
+
+<script>
+
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+let mode = "";
+let running = false;
+let animation;
+
+let score = 0;
+let speed = 5;
+let roadLines = 0;
+
+let obstacles = [];
+let keys = {};
+
+let level = 1;
+let levelDistance = 0;
+let levelProgress = 0;
+
+let spawnTimer = 0;
+let versusTime = 0;
+
+const lanes = [130, 250, 370];
+
+const levels = [
+    { distance: 1800, speed: 5, min: 2 },
+    { distance: 2300, speed: 6, min: 3 },
+    { distance: 2700, speed: 7, min: 4 },
+    { distance: 3200, speed: 8, min: 5 },
+    { distance: 3800, speed: 9, min: 6 }
+];
+
+let player1 = {
+    x: 114,
+    y: 465,
+    width: 32,
+    height: 75,
+    color: "#00d9ff"
+};
+
+let player2 = {
+    x: 354,
+    y: 465,
+    width: 32,
+    height: 75,
+    color: "#ff3030"
+};
+
+// CONTROLES
+
+document.addEventListener("keydown", e => {
+
+    const key = e.key.toLowerCase();
+
+    if (["arrowleft", "arrowright", "arrowup"].includes(key)) {
+        e.preventDefault();
+    }
+
+    keys[key] = true;
+
+});
+
+document.addEventListener("keyup", e => {
+    keys[e.key.toLowerCase()] = false;
+});
+
+// INICIAR
+
+function startGame(selectedMode) {
+
+    mode = selectedMode;
+
+    score = 0;
+    speed = 5;
+    roadLines = 0;
+
+    obstacles = [];
+    spawnTimer = 0;
+
+    level = 1;
+    levelDistance = 0;
+    levelProgress = 0;
+    versusTime = 0;
+
+    player1.x = 114;
+    player1.y = 465;
+
+    player2.x = 354;
+    player2.y = 465;
+
+    keys = {};
+
+    document.getElementById("menu").style.display = "none";
+    document.getElementById("game").style.display = "block";
+
+    document.getElementById("message").innerHTML = "";
+
+    if (mode === "levels") {
+
+        document.getElementById("controls").innerHTML =
+        "Jugador: A / D o ← / → para conducir";
+
+    } else {
+
+        document.getElementById("controls").innerHTML =
+        "Jugador 1: A / D | Jugador 2: ← / →";
+
+    }
+
+    running = true;
+    gameLoop();
+}
+
+// VOLVER AL MENÚ
+
+function backMenu() {
+
+    running = false;
+    cancelAnimationFrame(animation);
+
+    document.getElementById("game").style.display = "none";
+    document.getElementById("menu").style.display = "block";
+
+    keys = {};
+}
+
+// CARRETERA
+
+function drawRoad() {
+
+    ctx.fillStyle = "#237a35";
+    ctx.fillRect(0, 0, 500, 600);
+
+    ctx.fillStyle = "#444";
+    ctx.fillRect(75, 0, 350, 600);
+
+    ctx.fillStyle = "white";
+
+    for (let i = -100; i < 700; i += 100) {
+        ctx.fillRect(187, i + roadLines, 8, 55);
+        ctx.fillRect(305, i + roadLines, 8, 55);
+    }
+
+    ctx.fillStyle = "yellow";
+    ctx.fillRect(75, 0, 5, 600);
+    ctx.fillRect(420, 0, 5, 600);
+
+    roadLines += speed;
+
+    if (roadLines >= 100) {
+        roadLines = 0;
+    }
+}
+
+// DIBUJAR MOTOS
+
+function drawBike(bike) {
+
+    const x = bike.x;
+    const y = bike.y;
+
+    ctx.fillStyle = "#080808";
+
+    ctx.beginPath();
+    ctx.ellipse(x + 16, y + 12, 8, 14, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.ellipse(x + 16, y + 63, 8, 14, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = bike.color;
+
+    ctx.beginPath();
+    ctx.moveTo(x + 16, y + 5);
+    ctx.lineTo(x + 27, y + 28);
+    ctx.lineTo(x + 23, y + 52);
+    ctx.lineTo(x + 16, y + 68);
+    ctx.lineTo(x + 9, y + 52);
+    ctx.lineTo(x + 5, y + 28);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = "#151515";
+    ctx.fillRect(x + 10, y + 34, 12, 16);
+
+    ctx.fillStyle = "#eeeeee";
+
+    ctx.beginPath();
+    ctx.ellipse(x + 16, y + 27, 8, 12, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = bike.color;
+
+    ctx.beginPath();
+    ctx.arc(x + 16, y + 42, 8, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#172536";
+    ctx.fillRect(x + 11, y + 40, 10, 5);
+
+    ctx.strokeStyle = "#cccccc";
+    ctx.lineWidth = 3;
+
+    ctx.beginPath();
+    ctx.moveTo(x + 5, y + 22);
+    ctx.lineTo(x + 27, y + 22);
+    ctx.stroke();
+
+    ctx.fillStyle = "#ffff66";
+    ctx.fillRect(x + 12, y + 2, 8, 5);
+}
+
+// DIBUJAR COCHES
+
+function drawObstacle(ob) {
+
+    ctx.fillStyle = "#111";
+
+    ctx.fillRect(ob.x - 4, ob.y + 12, 6, 18);
+    ctx.fillRect(ob.x + 43, ob.y + 12, 6, 18);
+    ctx.fillRect(ob.x - 4, ob.y + 43, 6, 18);
+    ctx.fillRect(ob.x + 43, ob.y + 43, 6, 18);
+
+    ctx.fillStyle = ob.color;
+    ctx.fillRect(ob.x, ob.y, 45, 65);
+
+    ctx.fillStyle = "#172536";
+    ctx.fillRect(ob.x + 8, ob.y + 10, 29, 18);
+    ctx.fillRect(ob.x + 8, ob.y + 38, 29, 15);
+
+    ctx.fillStyle = "#ff3333";
+    ctx.fillRect(ob.x + 5, ob.y + 58, 9, 5);
+    ctx.fillRect(ob.x + 31, ob.y + 58, 9, 5);
+
+    // FLECHA DE CAMBIO DE CARRIL
+    if (ob.moving) {
+
+        ctx.fillStyle = "#ffff00";
+        ctx.font = "bold 25px Arial";
+        ctx.textAlign = "center";
+
+        const direction = ob.targetX > ob.x ? "→" : "←";
+
+        ctx.fillText(direction, ob.x + 22, ob.y - 8);
+    }
+}
+
+// CREAR OBSTÁCULOS
+
+function createObstacle() {
+
+    const lane = Math.floor(Math.random() * lanes.length);
+
+    // Probabilidad de coches que cambian de carril
+    let moveChance = 0;
+
+    if (mode === "levels") {
+        if (level === 3) moveChance = 0.70;
+        if (level === 4) moveChance = 0.85;
+        if (level >= 5) moveChance = 1;
+    }
+
+    const canMove = Math.random() < moveChance;
+
+    obstacles.push({
+
+        x: lanes[lane] - 22,
+        y: -80,
+
+        width: 45,
+        height: 65,
+
+        color: ["#ff9d00", "#eeeeee", "#aa33ff", "#33cc66"][
+            Math.floor(Math.random() * 4)
+        ],
+
+        counted: false,
+
+        lane: lane,
+        targetLane: lane,
+
+        targetX: lanes[lane] - 22,
+
+        canMove: canMove,
+        moving: false,
+
+        moveTimer: Math.floor(Math.random() * 45),
+        changeCount: 0
+
+    });
+}
+
+// CAMBIO DE CARRIL DE LOS COCHES
+
+function moveTraffic(ob) {
+
+    if (!ob.canMove) return;
+
+    ob.moveTimer++;
+
+    // Intervalos entre cambios de carril
+    let waitTime = 130;
+
+    if (level === 3) waitTime = 115;
+    if (level === 4) waitTime = 90;
+    if (level >= 5) waitTime = 65;
+
+    // Iniciar un cambio de carril
+    if (
+        !ob.moving &&
+        ob.moveTimer >= waitTime &&
+        ob.y > 30 &&
+        ob.y < 440
+    ) {
+
+        // Solo cambiar al carril de al lado
+        let possibleLanes = [];
+
+        if (ob.lane > 0) {
+            possibleLanes.push(ob.lane - 1);
+        }
+
+        if (ob.lane < 2) {
+            possibleLanes.push(ob.lane + 1);
+        }
+
+        const newLane = possibleLanes[
+            Math.floor(Math.random() * possibleLanes.length)
+        ];
+
+        ob.targetLane = newLane;
+        ob.targetX = lanes[newLane] - 22;
+
+        ob.moving = true;
+        ob.moveTimer = 0;
+        ob.changeCount++;
+    }
+
+    // Movimiento progresivo hacia el otro carril
+    if (ob.moving) {
+
+        let movementSpeed = 0.055;
+
+        if (level === 3) movementSpeed = 0.065;
+        if (level === 4) movementSpeed = 0.075;
+        if (level >= 5) movementSpeed = 0.09;
+
+        ob.x += (ob.targetX - ob.x) * movementSpeed;
+
+        // Finalizar cambio
+        if (Math.abs(ob.targetX - ob.x) < 0.8) {
+
+            ob.x = ob.targetX;
+            ob.lane = ob.targetLane;
+            ob.moving = false;
+        }
+    }
+}
+
+// MOVER OBSTÁCULOS
+
+function updateObstacles() {
+
+    obstacles.forEach(ob => {
+
+        // ¡Aquí se activa el cambio de carril!
+        moveTraffic(ob);
+
+        ob.y += speed;
+
+        if (!ob.counted && ob.y > 540) {
+
+            ob.counted = true;
+            score++;
+
+        }
+
+        drawObstacle(ob);
+
+    });
+
+    obstacles = obstacles.filter(ob => ob.y < 650);
+}
+
+// COLISIONES
+
+function collision(a, b) {
+
+    return (
+        a.x + 6 < b.x + b.width - 5 &&
+        a.x + a.width - 6 > b.x + 5 &&
+        a.y + 8 < b.y + b.height - 5 &&
+        a.y + a.height - 8 > b.y + 5
+    );
+}
+
+// MOVIMIENTO DE MOTOS
+
+function moveBike(bike, left, right) {
+
+    if (keys[left]) {
+        bike.x -= 6;
+    }
+
+    if (keys[right]) {
+        bike.x += 6;
+    }
+
+    bike.x = Math.max(83, Math.min(385, bike.x));
+}
+
+// MODO NIVELES
+
+function playLevels() {
+
+    const current = levels[level - 1];
+
+    speed = current.speed + Math.floor(levelProgress / 900);
+
+    moveBike(player1, "a", "d");
+
+    if (keys["arrowleft"]) {
+        player1.x -= 6;
+    }
+
+    if (keys["arrowright"]) {
+        player1.x += 6;
+    }
+
+    player1.x = Math.max(83, Math.min(385, player1.x));
+
+    // APARICIÓN DE COCHES
+
+    spawnTimer++;
+
+    const spawnInterval = Math.max(
+        22,
+        Math.floor(65 - level * 7)
+    );
+
+    if (spawnTimer >= spawnInterval) {
+        createObstacle();
+        spawnTimer = 0;
+    }
+
+    // MOVER Y DIBUJAR COCHES
+
+    updateObstacles();
+
+    drawBike(player1);
+
+    // COLISIONES
+
+    for (let ob of obstacles) {
+
+        if (collision(player1, ob)) {
+
+            endGame(
+                "💥 ¡Has chocado! Nivel " + level +
+                " | Puntos: " + score,
+                "🔄 Repetir nivel",
+                () => startLevelAgain()
+            );
+
+            return;
+        }
+    }
+
+    levelProgress += speed;
+
+    document.getElementById("info").innerHTML =
+
+        "🏁 NIVEL " + level +
+        " / 5 | ⭐ Puntos: " + score +
+        " | Necesitas: " + current.min +
+        " | Progreso: " +
+        Math.min(100, Math.floor(
+            levelProgress / current.distance * 100
+        )) + "%";
+
+    if (levelProgress >= current.distance) {
+        finishLevel();
+        return;
+    }
+}
+
+// FINALIZAR NIVEL
+
+function finishLevel() {
+
+    running = false;
+
+    const current = levels[level - 1];
+
+    if (score >= current.min) {
+
+        if (level === 5) {
+
+            endGame(
+                "🏆 ¡HAS COMPLETADO LOS 5 NIVELES!<br>¡ERES EL CAMPEÓN DE TURBO RACING!",
+                "🔄 Volver a jugar",
+                () => startGame("levels")
+            );
+
+        } else {
+
+            document.getElementById("message").innerHTML =
+
+                "🎉 ¡NIVEL SUPERADO!<br>" +
+                "Has conseguido " + score + " puntos.<br>" +
+                "¡Estás preparado para el siguiente desafío!<br>" +
+                '<button onclick="nextLevel()">➡️ Siguiente nivel</button>';
+
+        }
+
+    } else {
+
+        endGame(
+
+            "❌ No has conseguido los puntos necesarios.<br>" +
+            "Puntos: " + score + " | Necesarios: " + current.min,
+
+            "🔄 Repetir nivel",
+
+            () => startLevelAgain()
+
+        );
+
+    }
+}
+
+// SIGUIENTE NIVEL
+
+function nextLevel() {
+
+    level++;
+
+    score = 0;
+    levelProgress = 0;
+    obstacles = [];
+    spawnTimer = 0;
+
+    player1.x = 114;
+    player1.y = 465;
+
+    document.getElementById("message").innerHTML = "";
+
+    running = true;
+    gameLoop();
+}
+
+// REPETIR NIVEL
+
+function startLevelAgain() {
+
+    score = 0;
+    levelProgress = 0;
+    obstacles = [];
+    spawnTimer = 0;
+
+    player1.x = 114;
+
+    document.getElementById("message").innerHTML = "";
+
+    running = true;
+    gameLoop();
+}
+
+// MODO 1 VS 1 INFINITO
+
+function playVersus() {
+
+    versusTime++;
+
+    speed = 5 + Math.floor(versusTime / 600);
+
+    let spawnChance = Math.min(
+        0.045,
+        0.018 + versusTime / 60000
+    );
+
+    if (Math.random() < spawnChance) {
+        createObstacle();
+    }
+
+    moveBike(player1, "a", "d");
+    moveBike(player2, "arrowleft", "arrowright");
+
+    updateObstacles();
+
+    drawBike(player1);
+    drawBike(player2);
+
+    let p1Crash = false;
+    let p2Crash = false;
+
+    for (let ob of obstacles) {
+
+        if (collision(player1, ob)) {
+            p1Crash = true;
+        }
+
+        if (collision(player2, ob)) {
+            p2Crash = true;
+        }
+
+    }
+
+    if (p1Crash && p2Crash) {
+
+        endGame(
+            "💥 ¡LOS DOS HABÉIS CHOCADO!<br>¡EMPATE!",
+            "🔄 Volver a jugar",
+            () => startGame("versus")
+        );
+
+        return;
+    }
+
+    if (p1Crash) {
+
+        endGame(
+            "🔴 ¡JUGADOR 2 GANA!<br>El jugador 1 ha chocado.",
+            "🔄 Nueva partida",
+            () => startGame("versus")
+        );
+
+        return;
+    }
+
+    if (p2Crash) {
+
+        endGame(
+            "🔵 ¡JUGADOR 1 GANA!<br>El jugador 2 ha chocado.",
+            "🔄 Nueva partida",
+            () => startGame("versus")
+        );
+
+        return;
+    }
+
+    document.getElementById("info").innerHTML =
+
+        "🔵 JUGADOR 1: " + player1Score() +
+        " | 🔴 JUGADOR 2: " + player2Score() +
+        "<br>⚡ Velocidad: " + speed +
+        " | ⏱️ Tiempo: " + Math.floor(versusTime / 60) + " s";
+
+}
+
+function player1Score() {
+    return Math.floor(versusTime / 60);
+}
+
+function player2Score() {
+    return Math.floor(versusTime / 60);
+}
+
+// FINAL DEL JUEGO
+
+function endGame(message, buttonText, action) {
+
+    running = false;
+
+    document.getElementById("message").innerHTML =
+
+        message +
+        '<br><button id="endButton">' + buttonText + '</button>';
+
+    document.getElementById("endButton").onclick = action;
+}
+
+// BUCLE PRINCIPAL
+
+function gameLoop() {
+
+    if (!running) return;
+
+    ctx.clearRect(0, 0, 500, 600);
+
+    drawRoad();
+
+    if (mode === "levels") {
+        playLevels();
+    } else if (mode === "versus") {
+        playVersus();
+    }
+
+    if (running) {
+        animation = requestAnimationFrame(gameLoop);
+    }
+}
+
+</script>
+
+</body>
+</html>

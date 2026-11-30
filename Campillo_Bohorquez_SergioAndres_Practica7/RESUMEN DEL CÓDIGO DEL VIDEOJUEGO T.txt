@@ -1,0 +1,84 @@
+RESUMEN DEL CÓDIGO DEL VIDEOJUEGO TURBO RACING
+1. HTML (Estructura de la página)
+
+El HTML es el encargado de crear y organizar la estructura principal del videojuego Turbo Racing. Para ello, se utiliza la estructura básica de un documento HTML, indicando que el idioma de la página es español y configurando la adaptación a diferentes tamaños de pantalla.
+
+Dentro de la etiqueta <head> se establece el título de la página como "Turbo Racing", la codificación de caracteres UTF-8 y la configuración para que el contenido se adapte a dispositivos móviles. También se incluye el apartado CSS, que contiene los estilos visuales de la página.
+
+Dentro de la etiqueta <body> se encuentran los elementos que forman la interfaz del videojuego. En primer lugar, aparece el título principal "TURBO RACING", acompañado de un emoji de una moto. Después se encuentra el menú principal, que contiene una explicación del juego y dos botones para seleccionar el modo de juego: "Modo niveles" y "Modo 1 VS 1 infinito".
+
+También se incluyen los elementos necesarios para desarrollar la partida, como el apartado de información, el elemento <canvas> donde se dibujan los gráficos del videojuego, el espacio destinado a mostrar mensajes de victoria o derrota, las instrucciones de los controles y un botón para volver al menú principal.
+
+Por tanto, el HTML proporciona todos los elementos y apartados necesarios para que el usuario pueda interactuar con el videojuego.
+
+2. CSS (Diseño y apariencia visual)
+
+El CSS es el encargado de dar estilo y personalidad a la página web, haciendo que el videojuego tenga una apariencia visual atractiva y organizada.
+
+En primer lugar, se eliminan los márgenes y los espacios internos predeterminados de los elementos y se establece que el tamaño de cada elemento incluya sus bordes y rellenos. El fondo general de la página es de color azul muy oscuro, mientras que el texto aparece en blanco y utiliza el tipo de letra Arial.
+
+El título principal se muestra en color azul cian, con un tamaño de 38 píxeles y un efecto luminoso alrededor para destacar su importancia. El menú principal tiene márgenes y espacios que permiten distribuir correctamente sus elementos.
+
+Los botones tienen un fondo azul, texto oscuro y en negrita, bordes redondeados y un tamaño adecuado para facilitar su uso. Además, incorporan un efecto cuando el usuario pasa el ratón por encima: cambian de color y aumentan ligeramente de tamaño.
+
+El apartado del videojuego permanece oculto al principio y solo aparece cuando se inicia una partida. El elemento <canvas>, donde se desarrolla el juego, tiene un fondo gris oscuro, un borde azul cian y esquinas redondeadas. También se limita su tamaño para que pueda visualizarse correctamente en diferentes pantallas.
+
+Por último, el CSS establece los estilos de los apartados de información, los mensajes de la partida y las instrucciones de los controles, utilizando diferentes tamaños y colores para facilitar su lectura.
+
+En definitiva, el CSS se encarga de toda la parte visual del videojuego, proporcionando una interfaz ordenada, atractiva y adaptada a distintos dispositivos.
+
+3. JavaScript (Funcionamiento y programación del videojuego)
+
+JavaScript es la parte encargada de controlar toda la lógica y el funcionamiento de Turbo Racing. Gracias a este lenguaje, el videojuego puede responder a las acciones de los jugadores, generar obstáculos, detectar colisiones y gestionar las partidas.
+
+Al principio del código se declaran las variables necesarias para controlar el juego, como el modo seleccionado, el estado de la partida, la puntuación, la velocidad, los obstáculos, las teclas pulsadas y el progreso de los niveles. También se definen las características de las dos motos, como su posición, tamaño y color, y se establecen los tres carriles de la carretera.
+
+Control de los jugadores e inicio de partida:
+
+JavaScript detecta las pulsaciones del teclado mediante los eventos keydown y keyup. Estos eventos permiten registrar cuándo se pulsa o se suelta una tecla. La función startGame() inicia una partida, reinicia las variables, coloca las motos en sus posiciones iniciales, oculta el menú y muestra el espacio del videojuego. Dependiendo del modo elegido, también muestra unas instrucciones u otras. La función backMenu() permite detener la partida y regresar al menú principal.
+
+Dibujos y elementos del videojuego:
+
+El juego utiliza el elemento Canvas para dibujar todos los gráficos mediante JavaScript. La función drawRoad() dibuja el césped, la carretera, las líneas blancas que separan los carriles y los bordes amarillos. Además, mueve las líneas de la carretera para crear la sensación de que las motos están avanzando.
+
+La función drawBike() dibuja las motos utilizando diferentes formas geométricas, como rectángulos, elipses y círculos. Cada moto tiene su propio color. Por otro lado, drawObstacle() se encarga de dibujar los coches que aparecen en la carretera, incluyendo sus ruedas, ventanas, luces y, cuando corresponde, una flecha que indica que van a cambiar de carril.
+
+Creación y movimiento de obstáculos:
+
+La función createObstacle() genera coches de manera aleatoria, seleccionando uno de los tres carriles y asignándoles diferentes colores. También establece la posibilidad de que algunos coches cambien de carril, especialmente en los niveles más avanzados.
+
+La función moveTraffic() controla los cambios de carril de los coches. Estos movimientos se realizan progresivamente y únicamente hacia los carriles de al lado. La dificultad aumenta haciendo que los cambios sean más frecuentes y rápidos en los niveles superiores.
+
+La función updateObstacles() actualiza la posición de los coches, comprueba cuándo han sido esquivados y suma puntos cuando desaparecen por la parte inferior de la pantalla. También elimina los obstáculos que ya han salido del área de juego.
+
+Movimiento y detección de colisiones:
+
+La función moveBike() permite desplazar las motos hacia la izquierda o hacia la derecha mediante las teclas correspondientes, evitando que salgan de los límites de la carretera.
+
+La función collision() comprueba si una moto entra en contacto con alguno de los coches. Si detecta una colisión, el juego finaliza y muestra el mensaje correspondiente al resultado de la partida.
+
+Modo niveles:
+
+La función playLevels() controla el modo de juego individual, que está formado por cinco niveles de dificultad progresiva. Cada nivel tiene una distancia que debe recorrerse, una velocidad determinada y una puntuación mínima necesaria para superarlo.
+
+A medida que avanza la partida, aumenta la velocidad de los obstáculos y se generan coches con mayor frecuencia. También se incrementa la dificultad de los cambios de carril.
+
+La función finishLevel() comprueba si el jugador ha conseguido los puntos necesarios. Si los consigue, puede avanzar al siguiente nivel mediante nextLevel(). Si no alcanza la puntuación mínima o choca, debe repetir el nivel mediante startLevelAgain(). Al completar los cinco niveles, aparece un mensaje de victoria.
+
+Modo 1 contra 1 infinito:
+
+La función playVersus() controla el modo de dos jugadores. El primer jugador utiliza las teclas A y D, mientras que el segundo utiliza las flechas izquierda y derecha.
+
+En este modo, ambos jugadores deben esquivar los coches durante el mayor tiempo posible. La velocidad aumenta progresivamente y los obstáculos aparecen de manera aleatoria. Si uno de los jugadores choca, el otro gana. Si ambos chocan, la partida termina en empate.
+
+Las funciones player1Score() y player2Score() calculan el tiempo de supervivencia de cada jugador y lo muestran como puntuación.
+
+Finalización y animación del juego:
+
+La función endGame() detiene la partida y muestra un mensaje con el resultado, acompañado de un botón que permite volver a jugar o repetir la partida.
+
+Por último, la función gameLoop() es el bucle principal del videojuego. Se ejecuta continuamente mediante requestAnimationFrame(), actualizando los dibujos, los movimientos, los obstáculos, las colisiones y la información que aparece en pantalla. De esta manera, consigue que todos los elementos se muevan y se actualicen en tiempo real.
+
+CONCLUSIÓN
+
+El videojuego Turbo Racing está desarrollado mediante tres partes que trabajan conjuntamente. El HTML crea la estructura y los elementos de la página, el CSS se encarga del diseño y la apariencia visual, y JavaScript controla la programación y el funcionamiento del videojuego. La combinación de estas tres tecnologías permite crear una experiencia interactiva en la que los jugadores pueden conducir motos, esquivar obstáculos, competir entre ellos y superar diferentes niveles de dificultad.
